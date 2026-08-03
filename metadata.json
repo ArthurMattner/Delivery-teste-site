@@ -1,0 +1,8 @@
+{
+  "name": "BateuFome",
+  "description": "Um aplicativo de delivery moderno e rápido para matar sua fome.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user profile information including role and contact details.",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "lastName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["cliente", "motorboy", "lojista", "admin"] },
+        "phone": { "type": "string", "pattern": "^\\(\\d{2}\\) \\d{5}-\\d{4}$" },
+        "cpf": { "type": "string", "pattern": "^\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}$" },
+        "birthDate": { "type": "string", "pattern": "^\\d{2}/\\d{2}/\\d{4}$" },
+        "address": {
+          "type": "object",
+          "properties": {
+            "street": { "type": "string" },
+            "number": { "type": "string" },
+            "neighborhood": { "type": "string" },
+            "city": { "type": "string" },
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Stores merchant store details and their product list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerEmail": { "type": "string", "format": "email" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "imageUrl": { "type": "string" },
+        "minOrderValue": { "type": "number", "minimum": 0 },
+        "openingHours": { "type": "string", "pattern": "^\\d{2}:\\d{2} - \\d{2}:\\d{2}$" },
+        "isActive": { "type": "boolean" },
+        "address": {
+          "type": "object",
+          "properties": {
+            "street": { "type": "string" },
+            "number": { "type": "string" },
+            "neighborhood": { "type": "string" },
+            "city": { "type": "string" },
+            "state": { "type": "string" },
+            "zipCode": { "type": "string" },
+            "complement": { "type": "string" },
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "description": { "type": "string" },
+              "price": { "type": "number" },
+              "imageUrl": { "type": "string" }
+            }
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["id", "ownerEmail", "name", "isActive"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Collection of user profiles."
+    },
+    "/stores/{storeId}": {
+      "schema": "Store",
+      "description": "Collection of stores."
+    }
+  }
+}

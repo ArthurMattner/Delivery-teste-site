@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token && request.auth.token.email != null && request.auth.token.email.lower() == 'mattner02@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) 
+         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email', 'role']) 
+        && data.email is string && data.email.size() <= 100
+        && data.role in ['cliente', 'motorboy', 'lojista', 'admin']
+        && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 100))
+        && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 100))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 100))
+        && (!('phone' in data) || (data.phone is string))
+        && (!('cpf' in data) || (data.cpf is string))
+        && (!('birthDate' in data) || (data.birthDate is string));
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll(['id', 'ownerEmail', 'name', 'isActive'])
+        && data.id is string && data.id.size() <= 100
+        && data.ownerEmail is string && data.ownerEmail.size() <= 100
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.isActive is bool
+        && (!('minOrderValue' in data) || (data.minOrderValue is number && data.minOrderValue >= 0))
+        && (!('openingHours' in data) || (data.openingHours is string))
+        && (!('imageUrl' in data) || (data.imageUrl is string))
+        && (!('products' in data) || (data.products is list && data.products.size() <= 200))
+        && (!('address' in data) || (data.address is map))
+        && (!('categories' in data) || (data.categories is list))
+        && (!('pixKey' in data) || (data.pixKey is string))
+        && (!('pixKeyType' in data) || (data.pixKeyType is string))
+        && (!('splitPercentage' in data) || (data.splitPercentage is number));
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(incoming()) 
+                    && (incoming().role != 'admin' || ('email' in request.auth.token && request.auth.token.email != null && request.auth.token.email.lower() == 'mattner02@gmail.com') || isAdmin());
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUserProfile(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /stores/{storeId} {
+      allow read: if true; // Publicly viewable
+      allow list: if true;
+      allow create: if isSignedIn() && isValidStore(incoming()) && ('email' in request.auth.token && request.auth.token.email != null && incoming().ownerEmail.lower() == request.auth.token.email.lower());
+      allow delete: if isSignedIn() && (('email' in request.auth.token && request.auth.token.email != null && existing().ownerEmail.lower() == request.auth.token.email.lower()) || isAdmin());
+      allow update: if isSignedIn() && (('email' in request.auth.token && request.auth.token.email != null && existing().ownerEmail.lower() == request.auth.token.email.lower()) || isAdmin()) 
+                    && isValidStore(incoming());
+    }
+
+    match /orders/{orderId} {
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+  }
+}
